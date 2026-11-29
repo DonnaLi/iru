@@ -1,0 +1,10 @@
+{
+  "name": "iru",
+  "private": true,
+  "scripts": {
+    "demo": "npm --prefix server install && npm --prefix app install && npm --prefix app run build && node --env-file-if-exists=server/.env server/src/server.ts",
+    "dev:server": "npm --prefix server run dev",
+    "dev:app": "npm --prefix app run dev",
+    "typecheck": "npm --prefix app run typecheck && npm --prefix server run typecheck"
+  }
+}

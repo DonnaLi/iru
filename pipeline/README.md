@@ -33,10 +33,10 @@ npm run dev                # http://localhost:8000
 curl localhost:8000/health # {"ok":true,"imageProvider":"pollinations","ffmpeg":"..."}
 ```
 
-Point the app at it:
+Point the IRU server at it:
 
 ```bash
-echo "VITE_PIPELINE_URL=http://localhost:8000" > ../app/.env.local
+echo "PIPELINE_URL=http://localhost:8000" >> ../server/.env
 ```
 
 All config options are listed in [.env.example](.env.example).
