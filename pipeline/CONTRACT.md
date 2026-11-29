@@ -1,10 +1,10 @@
 # Pipeline contract
 
-The dashboard (`/app`) talks to the visual pipeline over plain HTTP. These two endpoints are the whole interface. The types live in [types.ts](types.ts), and the app imports them directly.
+The IRU server (`/server`) talks to the visual pipeline over plain HTTP. These two endpoints are the whole interface. The types live in [types.ts](types.ts), and the server imports them directly.
 
 ## `POST /jobs`
 
-The app calls this once per video variant. If a proposal asks for 3 variants, the app sends 3 requests.
+The server calls this once per video.
 
 Request body (`CreateJobRequest`):
 
@@ -33,7 +33,7 @@ Response `200` (`CreateJobResponse`):
 
 ## `GET /jobs/:id`
 
-The app polls this about every 1.5 s until the status is `done` or `failed`.
+The server checks this whenever the app polls a draft (about every 1.5 s) until the status is `done` or `failed`.
 
 Response `200` (`JobStatusResponse`):
 
@@ -47,15 +47,14 @@ Response `200` (`JobStatusResponse`):
 
 ## Notes for the pipeline server
 
-- Enable CORS for the app's dev origin (`http://localhost:5173`).
 - `videoUrl` must be playable directly in a `<video>` tag (mp4 or webm).
-- **Regenerate** in the app sends the same `CreateJobRequest` again and expects a new `jobId`.
+- Editing the script in the app and rendering again sends a new `CreateJobRequest` and expects a new `jobId`.
 
-## Connecting the app
+## Connecting
 
-Without any configuration, the app uses a built-in mock (`app/src/pipeline/mock.ts`). To point it at a real pipeline:
+The IRU server (`/server`) is the client of this contract. It builds one job per video from the creator's script ([server/src/render.ts](../server/src/render.ts)). Without a pipeline it falls back to a built-in mock. To use the real pipeline:
 
 ```bash
-# app/.env.local
-VITE_PIPELINE_URL=http://localhost:8000
+# server/.env
+PIPELINE_URL=http://localhost:8000
 ```
