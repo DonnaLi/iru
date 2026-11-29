@@ -122,7 +122,13 @@ function motion(i: number, frames: number, w: number, h: number): string {
   }
 }
 
-export async function stitch(shots: StitchShot[], out: string, size: { w: number; h: number }, workDir: string): Promise<void> {
+export async function stitch(
+  shots: StitchShot[],
+  out: string,
+  size: { w: number; h: number },
+  workDir: string,
+  audioPath?: string,
+): Promise<void> {
   const bin = ffmpegPath();
   if (!bin) throw new Error('ffmpeg not found. Install it (brew install ffmpeg) or set FFMPEG_PATH');
   if (shots.length === 0) throw new Error('No shots to stitch');
@@ -165,15 +171,30 @@ export async function stitch(shots: StitchShot[], out: string, size: { w: number
   // JPEG inputs are full-range; convert to standard TV-range yuv420p for browser/phone playback.
   filters.push(`[${last}]scale=out_range=tv,format=yuv420p[out]`);
 
+  let audioIdx: number | undefined;
+  if (audioPath) {
+    const videoDuration = shots.reduce((sum, s) => sum + Math.max(1, s.durationSec), 0);
+    // -t on the input caps a long narration at the video's length, without ever
+    // shortening the video itself; a short narration just plays once and the
+    // video continues silent (ffmpeg doesn't truncate video to match audio here).
+    args.push('-t', videoDuration.toFixed(2), '-i', audioPath);
+    audioIdx = input++;
+  }
+
   args.push(
     '-filter_complex', filters.join(';'),
     '-map', '[out]',
     '-color_range', 'tv',
     '-r', String(FPS),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
-    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an',
-    out,
+    '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
   );
+  if (audioIdx !== undefined) {
+    args.push('-map', `${audioIdx}:a`, '-c:a', 'aac', '-b:a', '160k');
+  } else {
+    args.push('-an');
+  }
+  args.push(out);
 
   await new Promise<void>((resolve, reject) => {
     const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });

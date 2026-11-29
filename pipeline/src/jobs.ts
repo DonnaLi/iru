@@ -6,12 +6,14 @@ import { frameSize, generateImage, hash, PROVIDER } from './images.ts';
 import { planShots } from './planner.ts';
 import { imagePrompt, shotsFor } from './prompts.ts';
 import { stitch } from './stitch.ts';
+import { generateVoiceover, VOICE_PROVIDER } from './voice.ts';
 
 /**
  * One job = one video variant:
  *   1. plan each shot with an LLM (planner.ts): exercise-specific image prompt + coaching cue
  *   2. one cheap still image per shot (see images.ts for providers)
- *   3. stitch them locally with ffmpeg: motion, text overlays, crossfades
+ *   3. optional voiceover narrating the hook + coaching cues (voice.ts, off unless ELEVENLABS_API_KEY is set)
+ *   4. stitch them locally with ffmpeg: motion, text overlays, crossfades, voiceover
  * No video-model calls, so a video costs only its images (free on Pollinations).
  *
  * Jobs live in memory; rendered files live in OUTPUT_DIR and are served at /files/.
@@ -72,9 +74,21 @@ async function run(jobId: string, req: CreateJobRequest) {
     await copyFile(imagePaths[0], join(OUTPUT_DIR, thumb));
     update(jobId, { thumbnailUrl: `${PUBLIC_URL}/files/${thumb}` });
 
-    // 3. Stitch.
+    // 3. Voiceover (optional): narrate the hook, then each shot's coaching cue.
+    let audioPath: string | undefined;
+    if (VOICE_PROVIDER !== 'off') {
+      const narration = [req.hook, ...plan.shots.map((s) => s.instruction)].filter(Boolean).join('. ');
+      log(`voiceover (${VOICE_PROVIDER}): "${narration.slice(0, 80)}${narration.length > 80 ? '…' : ''}"`);
+      const audio = await generateVoiceover(narration);
+      if (audio) {
+        audioPath = join(work, 'voice.mp3');
+        await writeFile(audioPath, audio);
+      }
+    }
+
+    // 4. Stitch.
     const video = `${jobId}.mp4`;
-    log(`stitching ${shots.length} shots`);
+    log(`stitching ${shots.length} shots${audioPath ? ' + voiceover' : ''}`);
     await stitch(
       shots.map((s, i) => ({
         imagePath: imagePaths[i],
@@ -86,6 +100,7 @@ async function run(jobId: string, req: CreateJobRequest) {
       join(OUTPUT_DIR, video),
       frameSize(req.format.aspectRatio),
       work,
+      audioPath,
     );
     update(jobId, { status: 'done', videoUrl: `${PUBLIC_URL}/files/${video}` });
     log(`done: ${PUBLIC_URL}/files/${video}`);

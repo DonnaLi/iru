@@ -8,7 +8,8 @@ import type { CreateJobRequest, ShotSpec } from '../types.ts';
 const LOOKS: Record<string, string> = {
   'Clean studio': 'bright seamless studio, soft even key light, crisp detail',
   Cinematic: 'cinematic lighting, moody contrast, film grain',
-  'Raw handheld': 'natural available light, authentic gym, candid phone-camera realism',
+  'Raw handheld':
+    'handheld selfie framing shot at arm\'s length, phone-camera depth of field, natural available light, visible skin texture and pores, authentic unpolished gym UGC, slight motion blur, candid phone-camera realism',
   'High-energy cuts': 'punchy saturated colors, dynamic angle, high contrast',
   'Minimal text-led': 'clean minimal composition, generous negative space, muted palette',
 };
