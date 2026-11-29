@@ -1,71 +1,74 @@
 # iru: ill rmbr u
 
-IRU automates UGC video creation for fitness and activity creators.
+IRU automates short-form video for fitness coaches. It turns the questions your clients keep asking into scripted, rendered, scheduled videos.
 
-**Prototype flow:** Profile → Video ideas → Proposal (edit, then approve) → Generate several videos → Library
+**Flow** (from the Figma file *UGC Platform for Coaches — UI*):
+Home → New video (format, topic, who's on camera) → Script (hook / teach / call to action) → Post it (caption, booking link, platforms, time) → Scheduled
+
+## Quick demo
+
+Needs **Node 22.18 or later**.
+
+```bash
+npm run demo        # installs, builds the app, starts everything on http://localhost:8787
+```
+
+That's the whole demo. With no keys set it writes scripts from built-in templates and "renders" with a mock that returns a sample clip after about 6 seconds. Use **Reset demo data** in the Home menu (☰) to start over.
 
 ## Repo layout
 
-| Folder | Owner | What it is |
-|---|---|---|
-| [app/](app/) | Dashboard team | Vite + TypeScript dashboard (no framework) |
-| [pipeline/](pipeline/) | Pipeline owner | Node server that renders videos: AI images per shot, stitched with ffmpeg |
+| Folder | What it is |
+|---|---|
+| [app/](app/) | Mobile web app. Vite + TypeScript, no framework. Implements the Figma screens. |
+| [server/](server/) | IRU API: client ideas, drafts, script writing, scheduling. Stores data in a JSON file and serves the built app. |
+| [pipeline/](pipeline/) | Video renderer: AI stills per shot, stitched with ffmpeg. |
 
-The two folders are connected only by the HTTP contract in [pipeline/CONTRACT.md](pipeline/CONTRACT.md). The types are in [pipeline/types.ts](pipeline/types.ts), and the app imports them directly, so there's only one copy.
-
-## Setup
-
-### Prerequisites
-
-- **Node 23.6 or later.** The pipeline runs TypeScript directly, with no build step.
-- **ffmpeg**, for stitching the videos: `brew install ffmpeg` on macOS.
-- **A Pollinations API key.** This is optional but recommended. Get a free `sk_…` key at https://enter.pollinations.ai. Without it, image generation is limited to 1 image every 45 s and the images are watermarked.
-
-### 1. Start the pipeline
-
-```bash
-cd pipeline
-npm install
-cp .env.example .env       # then add POLLINATIONS_TOKEN=sk_...
-npm run dev                # http://localhost:8000
+```
+app  ──/api──▶  server  ──POST /jobs──▶  pipeline
 ```
 
-Check that it's ready: `curl localhost:8000/health` should return `"ok":true`. If it returns `"ffmpeg":"missing"`, ffmpeg isn't installed or isn't on your PATH.
+The app only talks to the server. The server talks to the pipeline over the HTTP contract in [pipeline/CONTRACT.md](pipeline/CONTRACT.md). Shared API types live in [server/shared.ts](server/shared.ts).
 
-### 2. Start the app
+## Development
+
+Run each piece in its own terminal:
 
 ```bash
-echo "VITE_PIPELINE_URL=http://localhost:8000" > app/.env.local
-cd app
-npm install
-npm run dev                # http://localhost:5173
+cd server && npm install && npm run dev     # API on :8787
+cd app && npm install && npm run dev        # app on :5173 (proxies /api to :8787)
 ```
 
-Approve a proposal in the app. Each variant then shows up in the Library about 10 seconds later.
+### Real renders
 
-If you skip `app/.env.local`, the app uses a built-in **mock pipeline** instead: it pretends to render for about 7 seconds and then returns a sample clip. That's useful for UI work when the pipeline isn't running.
+Start the pipeline (see [pipeline/README.md](pipeline/README.md), needs ffmpeg), then point the server at it:
 
-### How videos are made
+```bash
+cd pipeline && npm install && npm run dev                  # :8000
+echo "PIPELINE_URL=http://localhost:8000" >> server/.env   # then restart the server
+```
 
-First, a free LLM call rewrites each shot so its image shows a specific exercise, and writes a short coaching instruction for its on-screen text. Then the pipeline generates one still image per shot. It then stitches the images into the full-length video locally with ffmpeg, adding slow zoom and pan motion, the hook and on-screen text, and crossfades between shots. There are no paid video-model calls. A video costs only its images, which are free on Pollinations or about $0.003 each on fal.
+"Make video" now sends a job to the pipeline. The finished clip shows up on the Script and Post it screens.
 
-To change the image provider, set `IMAGE_PROVIDER` in `pipeline/.env` to `pollinations`, `fal` or `higgsfield`. The other config options and known limits are in [pipeline/README.md](pipeline/README.md).
+### AI scripts
+
+Add `POLLINATIONS_TOKEN=sk_...` (free from https://enter.pollinations.ai) to `server/.env`. The server then writes scripts with an LLM, including three alternative hooks for **New hook**. Any OpenAI-compatible endpoint works; see [server/.env.example](server/.env.example).
 
 ## App structure
 
 ```
 app/src/
-├── main.ts            hash router + nav
-├── types.ts           Profile, Proposal, Video
-├── store.ts           localStorage state (swap for an API later)
-├── generator.ts       rule-based idea/proposal templates (swap for an LLM later)
-├── generate.ts        variant planning, job submission, polling
-├── pipeline/
-│   ├── client.ts      HTTP client for the pipeline contract
-│   └── mock.ts        fake pipeline used when VITE_PIPELINE_URL is unset
-└── views/             profile, ideas, proposal, library
+├── main.ts          hash router: #/ · #/create · #/script/:id · #/publish/:id · #/done/:id
+├── api.ts           client for server/
+├── ui.ts            shared bits: icons, top bar, glow backgrounds, video tile, toast
+├── format.ts        "Today, 6:00 PM" style labels
+├── style.css        Figma tokens and layout
+└── views/           home, create, script, publish, done
+app/public/figma/    icons and background glows exported from the Figma file
 ```
 
 ## Prototype limits
 
-Data is stored in the browser only. There's no login, social media connection or AI script writing yet. The pipeline keeps job status in memory, so restarting it loses any renders in progress. Finished videos stay in `pipeline/output/`. The videos have no audio yet.
+- One creator, no login. Data is a JSON file (`server/data/db.json`).
+- No social accounts are connected yet. Scheduled posts are marked as posted when their time passes, but nothing is actually published.
+- Client ideas are seeded. `POST /api/ideas {"question": "..."}` logs a new client question (or bumps its count). That's the hook for the text-message side of IRU.
+- The AI twin, AI host and voice choices are saved and sent to the pipeline as the presenter style, but there's no face or voice cloning yet. Videos have no audio.
