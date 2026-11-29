@@ -81,7 +81,7 @@ const providers: Record<Provider, (p: string, a: AspectRatio, seed: number) => P
   },
 };
 
-class HttpError extends Error {
+export class HttpError extends Error {
   readonly status: number;
   readonly retryAfterMs?: number;
   constructor(status: number, message: string, retryAfterMs?: number) {
@@ -91,7 +91,7 @@ class HttpError extends Error {
   }
 }
 
-async function download(url: string, headers: Record<string, string> = {}): Promise<Buffer> {
+export async function download(url: string, headers: Record<string, string> = {}): Promise<Buffer> {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new HttpError(res.status, `Image download ${res.status} from ${new URL(url).host}`);
   const type = res.headers.get('content-type') ?? '';
@@ -148,3 +148,9 @@ export function hash(s: string): number {
 }
 
 export const frameSize = (aspect: AspectRatio) => SIZES[aspect];
+export const falImageSize = (aspect: AspectRatio) => SIZES[aspect].fal;
+
+/** Run any image request through the same concurrency limiter and retry policy as generateImage. */
+export function queued<T>(fn: () => Promise<T>): Promise<T> {
+  return limit(() => withRetry(fn));
+}
