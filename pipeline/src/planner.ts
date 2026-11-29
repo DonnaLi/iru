@@ -41,7 +41,7 @@ imagePrompt rules (most important):
 - For "wrong rep"/mistake shots, make the specific mistake clearly visible. For "correct" shots, show textbook form.
 - For talking-head, to-camera, CTA, unboxing or b-roll shots: show the athlete in the training setting next to the exercise equipment, mid-movement or in the setup position of the exercise.
 - For generic shots like "Exercise 2", pick a concrete exercise that fits the workout and niche; use a different exercise for each.
-- Use the same athlete description (gender, build, outfit colors) in every prompt so the video looks consistent.
+- Use the same athlete description (gender, build, outfit colors) in every prompt so the video looks consistent. Also give them ONE specific, repeatable identity marker — a named hairstyle/color, a visible tattoo, or an accessory (watch, wrist wraps, cap) — and repeat that exact detail word-for-word in every shot's prompt, like the same person filming themselves across one gym session.
 - No text, letters, logos or captions in the image. Under 60 words. Do not mention camera style or lighting; that is added later.
 
 exerciseName: the exercise shown in that image, 1-3 words (e.g. "Back squat").

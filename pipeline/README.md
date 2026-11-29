@@ -20,6 +20,10 @@ The mp4 and the first-shot thumbnail are saved to `output/` and served by this s
 | `fal` | ~$0.003 | FLUX.1 schnell. Needs `FAL_KEY`. Recommended for real output. |
 | `higgsfield` | Higgsfield credits | SOUL V2. Needs `HF_API_KEY_ID` / `HF_API_KEY_SECRET`. |
 
+## Voiceover
+
+Off by default (silent video, as before). Set `ELEVENLABS_API_KEY` (from [elevenlabs.io](https://elevenlabs.io/app/home)) to narrate the hook and each shot's coaching cue with ElevenLabs text-to-speech, muxed onto the stitched video. `ELEVENLABS_VOICE_ID` picks the voice (defaults to the premade voice "Rachel"). If the narration runs longer than the video, it's cut to the video's length; if it's shorter, the video just finishes silent.
+
 ## Setup
 
 Requires Node ≥ 23.6 (runs TypeScript directly, no build step) and ffmpeg.
@@ -33,10 +37,10 @@ npm run dev                # http://localhost:8000
 curl localhost:8000/health # {"ok":true,"imageProvider":"pollinations","ffmpeg":"..."}
 ```
 
-Point the app at it:
+Point the IRU server at it:
 
 ```bash
-echo "VITE_PIPELINE_URL=http://localhost:8000" > ../app/.env.local
+echo "PIPELINE_URL=http://localhost:8000" >> ../server/.env
 ```
 
 All config options are listed in [.env.example](.env.example).
@@ -44,7 +48,7 @@ All config options are listed in [.env.example](.env.example).
 ## Known limits
 
 - **Jobs are in memory.** If you restart the server, it forgets in-flight jobs. Files that are already rendered stay in `output/`.
-- **No audio.** The videos are silent; music or a voiceover is a later step.
+- **No music.** Voiceover narration is supported (see above); background music is still a later step.
 - **Emoji are removed** from the text overlays, because the font can't draw them.
 - **Poses are approximate.** Cheap image models show the right exercise and equipment, but they often show the setup position rather than the hardest point of the rep, and subtle form faults (such as a slightly rounded back) aren't reliable.
 - **The images are stills.** Motion comes from a slow zoom or pan on each shot. Real movement would need an image-to-video model, which costs about $0.05–0.50 per clip.
