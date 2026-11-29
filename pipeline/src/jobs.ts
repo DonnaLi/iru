@@ -3,6 +3,7 @@ import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CreateJobRequest, JobStatusResponse } from '../types.ts';
 import { frameSize, generateImage, hash, PROVIDER } from './images.ts';
+import { getPersona, PERSONA_ENABLED, personaImage } from './persona.ts';
 import { planShots } from './planner.ts';
 import { imagePrompt, shotsFor } from './prompts.ts';
 import { stitch } from './stitch.ts';
@@ -51,8 +52,12 @@ async function run(jobId: string, req: CreateJobRequest) {
     const seed = hash(`${req.proposalId}:${req.variantIndex}:${jobId}`) % 1_000_000;
     update(jobId, { status: 'rendering' });
 
+    // Consistent persona (PERSONA=on): the same AI athlete in every shot and every video.
+    const persona = PERSONA_ENABLED ? await getPersona(req.creator) : undefined;
+    if (persona) log(`persona "${persona.slug}" via ${persona.loraUrl ? 'LoRA' : 'Nano Banana'}`);
+
     // 1. Plan: turn camera directions into exercise-specific image prompts + coaching cues.
-    const plan = await planShots(req, shots);
+    const plan = await planShots(req, shots, persona?.description);
     log(`plan (${plan.source}): exercise="${plan.exercise}"`);
     plan.shots.forEach((p, i) => log(`  shot ${i + 1}: [${p.headline}] ${p.instruction}`));
 
@@ -60,8 +65,10 @@ async function run(jobId: string, req: CreateJobRequest) {
     const imagePaths = await Promise.all(
       shots.map(async (_shot, i) => {
         const prompt = imagePrompt(req, plan.shots[i].imagePrompt);
-        log(`image ${i + 1}/${shots.length} ← ${PROVIDER}: ${prompt}`);
-        const bytes = await generateImage(prompt, req.format.aspectRatio, seed);
+        log(`image ${i + 1}/${shots.length} ← ${persona ? 'persona' : PROVIDER}: ${prompt}`);
+        const bytes = persona
+          ? await personaImage(persona, prompt, req.format.aspectRatio, seed)
+          : await generateImage(prompt, req.format.aspectRatio, seed);
         const path = join(work, `shot-${i}.img`);
         await writeFile(path, bytes);
         return path;

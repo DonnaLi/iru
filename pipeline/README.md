@@ -20,6 +20,20 @@ The mp4 and the first-shot thumbnail are saved to `output/` and served by this s
 | `fal` | ~$0.003 | FLUX.1 schnell. Needs `FAL_KEY`. Recommended for real output. |
 | `higgsfield` | Higgsfield credits | SOUL V2. Needs `HF_API_KEY_ID` / `HF_API_KEY_SECRET`. |
 
+With `PERSONA=on`, shot images come from fal's Nano Banana or your persona LoRA instead of `IMAGE_PROVIDER` (see below). Check fal's pricing page for current rates.
+
+## Consistent persona (`PERSONA=on`)
+
+By default each shot is a fresh text-to-image call, so the athlete's face changes between shots and between videos. With `PERSONA=on` (needs `FAL_KEY`), every video for a creator shows the same AI athlete:
+
+1. **Base face.** The first job for a creator generates one reference portrait into `personas/<creator-slug>/face.jpg` and saves the athlete description in `persona.json`. To use a real person instead, replace `face.jpg` with their photo (with their consent) and edit the description.
+2. **Nano Banana.** Each shot is made with `fal-ai/nano-banana/edit`, using the face as the reference image and the planner's prompt as the scene. The planner is given the persona's description so it doesn't invent a different person.
+3. **LoRA (optional).** Run `npm run persona -- train "<creator name>" [niche]`. It makes 16 varied Nano Banana images of the persona, uploads them, trains `fal-ai/flux-lora-fast-training` and writes `loraUrl` and `triggerWord` into `persona.json`. From then on, shots use `fal-ai/flux-lora` with that LoRA. This is a one-time cost, and it's faster per image than Nano Banana.
+
+`npm run persona -- face "<creator name>"` creates or shows the base face without rendering a video. The creator name must match the name in the app's Profile. Persona files are gitignored.
+
+Label persona videos as AI-generated when they're posted, and don't present the persona as a real customer or trainer.
+
 ## Setup
 
 Requires Node ≥ 23.6 (runs TypeScript directly, no build step) and ffmpeg.

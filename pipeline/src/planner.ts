@@ -42,16 +42,18 @@ imagePrompt rules (most important):
 - For talking-head, to-camera, CTA, unboxing or b-roll shots: show the athlete in the training setting next to the exercise equipment, mid-movement or in the setup position of the exercise.
 - For generic shots like "Exercise 2", pick a concrete exercise that fits the workout and niche; use a different exercise for each.
 - Use the same athlete description (gender, build, outfit colors) in every prompt so the video looks consistent.
+- If the input has an "athlete" field, describe the athlete with exactly those words in every prompt and add no other details about their appearance.
 - No text, letters, logos or captions in the image. Under 60 words. Do not mention camera style or lighting; that is added later.
 
 exerciseName: the exercise shown in that image, 1-3 words (e.g. "Back squat").
 headline: the shot's on-screen text, cleaned up, max 5 words. Turn emoji into words and make it read naturally ("❌ This" → "Wrong way", "✅ This" → "Right way"). If the text is empty or vague, write a short label.
 instruction: one imperative coaching cue for that shot, specific to the exercise, max 9 words (e.g. "Push the floor away and keep the bar close"). For CTA shots, a short call to action.`;
 
-export async function planShots(req: CreateJobRequest, shots: ShotSpec[]): Promise<Plan> {
-  if (!ENABLED) return fallback(req, shots);
+export async function planShots(req: CreateJobRequest, shots: ShotSpec[], athlete?: string): Promise<Plan> {
+  if (!ENABLED) return fallback(req, shots, athlete);
   const user = JSON.stringify({
     niche: req.creator.niche,
+    ...(athlete ? { athlete } : {}),
     tone: req.creator.tone,
     hook: req.hook,
     caption: req.caption,
@@ -84,7 +86,7 @@ export async function planShots(req: CreateJobRequest, shots: ShotSpec[]): Promi
       console.warn(`shot planner attempt ${attempt} failed: ${(err as Error).message}`);
     }
   }
-  return fallback(req, shots);
+  return fallback(req, shots, athlete);
 }
 
 function validate(p: Partial<Plan>, n: number): PlannedShot[] | null {
@@ -113,14 +115,14 @@ const EXERCISES = [
   'muscle-up', 'plank', 'downward dog', 'warrior pose', 'sled push', 'wall ball', 'burpee', 'rowing', 'kettlebell swing', 'run',
 ];
 
-function fallback(req: CreateJobRequest, shots: ShotSpec[]): Plan {
+function fallback(req: CreateJobRequest, shots: ShotSpec[], athlete = 'an athlete'): Plan {
   const text = `${req.hook} ${req.caption} ${shots.map((s) => s.description).join(' ')}`.toLowerCase();
   const exercise = EXERCISES.find((e) => text.includes(e)) ?? `${req.creator.niche || 'fitness'} training`;
   return {
     exercise,
     source: 'fallback',
     shots: shots.map((s) => ({
-      imagePrompt: `Full body: an athlete performing a ${exercise} in a gym. ${s.description}`,
+      imagePrompt: `Full body: ${athlete} performing a ${exercise} in a gym. ${s.description}`,
       headline: s.onScreenText.replace(/❌\s*this/gi, 'Wrong way').replace(/✅\s*this/gi, 'Right way').replace(/❌/g, 'Wrong').replace(/✅/g, 'Right'),
       instruction: '',
     })),

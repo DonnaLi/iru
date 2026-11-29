@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { CreateJobRequest } from '../types.ts';
 import { PROVIDER } from './images.ts';
 import { createJob, getJob, OUTPUT_DIR } from './jobs.ts';
+import { PERSONA_ENABLED } from './persona.ts';
 import { ffmpegPath } from './stitch.ts';
 
 /** HTTP server for the contract in ../CONTRACT.md. */
@@ -69,7 +70,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return send(req, res, 204);
 
     if (req.method === 'GET' && url.pathname === '/health') {
-      return send(req, res, 200, { ok: !!ffmpegPath(), imageProvider: PROVIDER, ffmpeg: ffmpegPath() ?? 'missing' });
+      return send(req, res, 200, { ok: !!ffmpegPath(), imageProvider: PROVIDER, persona: PERSONA_ENABLED, ffmpeg: ffmpegPath() ?? 'missing' });
     }
 
     const file = url.pathname.match(/^\/files\/(job_[\w-]+\.(mp4|jpg))$/);

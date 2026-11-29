@@ -49,7 +49,7 @@ If you skip `app/.env.local`, the app uses a built-in **mock pipeline** instead:
 
 First, a free LLM call rewrites each shot so its image shows a specific exercise, and writes a short coaching instruction for its on-screen text. Then the pipeline generates one still image per shot. It then stitches the images into the full-length video locally with ffmpeg, adding slow zoom and pan motion, the hook and on-screen text, and crossfades between shots. There are no paid video-model calls. A video costs only its images, which are free on Pollinations or about $0.003 each on fal.
 
-To change the image provider, set `IMAGE_PROVIDER` in `pipeline/.env` to `pollinations`, `fal` or `higgsfield`. The other config options and known limits are in [pipeline/README.md](pipeline/README.md).
+To keep the same AI athlete in every video, set `PERSONA=on` (see [pipeline/README.md](pipeline/README.md#consistent-persona-personaon)). To change the image provider, set `IMAGE_PROVIDER` in `pipeline/.env` to `pollinations`, `fal` or `higgsfield`. The other config options and known limits are in [pipeline/README.md](pipeline/README.md).
 
 ## App structure
 

@@ -9,13 +9,16 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.ts",
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "persona": "node --env-file-if-exists=.env src/persona-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@fal-ai/client": "^1.11.0",
+    "fflate": "^0.8.3",
     "sharp": "^0.34.5"
   }
 }
